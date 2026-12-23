@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Мероприятие</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"></head>
+<body class="bg-light"><div class="container mt-4 mb-5">
+<h2>Мероприятие</h2>
+<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div><div th:if="${message}" class="alert alert-success" th:text="${message}"></div><div class="card p-3 mb-3"><h3 th:text="${event['TITLE']}"></h3>
+<img th:if="${event['IMAGE_URL'] != null and !#strings.isEmpty(event['IMAGE_URL'])}" th:src="${event['IMAGE_URL']}" class="img-fluid align-self-start" style="max-height:250px" alt="Афиша">
+<p th:text="${event['DESCRIPTION']}"></p><p th:text="${event['VENUE_NAME'] + ', ' + event['CITY'] + ', ' + event['ADDRESS']}"></p>
+<form method="get" th:action="@{/event/{id}(id=${event['ID']})}" class="row g-2 mb-3">
+    <div class="col-md-8">
+        <label for="sessionId" class="form-label">Выберите дату и время</label>
+        <select id="sessionId" name="sessionId" class="form-select" onchange="this.form.submit()">
+            <option th:each="slot : ${sessions}" th:value="${slot['ID']}" th:selected="${slot['ID'] == event['ID']}"
+                    th:text="${#dates.format(slot['EVENT_DATE'], 'dd.MM.yyyy HH:mm') + (slot['EVENT_END_DATE'] == null ? '' : ' — ' + #dates.format(slot['EVENT_END_DATE'], 'HH:mm')) + (slot['PRICE'] == null ? ' · без билетов' : ' · ' + slot['PRICE'] + ' руб.')}"></option>
+        </select>
+    </div>
+    <div class="col-md-4 align-self-end"><button class="btn btn-primary">Выбрать сеанс</button></div>
+</form>
+<p>Начало: <span th:text="${event['EVENT_DATE'] == null ? '—' : #dates.format(event['EVENT_DATE'], 'dd.MM.yyyy HH:mm')}" ></span> · Окончание: <span th:text="${event['EVENT_END_DATE'] == null ? '—' : #dates.format(event['EVENT_END_DATE'], 'dd.MM.yyyy HH:mm')}" ></span></p>
+<p th:if="${event['PRICE'] != null}">Базовая цена: <span th:text="${event['PRICE']}"></span> руб.</p></div>
+<div th:if="${event['PRICE'] == null}" class="alert alert-info">Билеты пока недоступны.</div>
+<div th:if="${event['CANCELLED'] == 0 and event['PRICE'] != null}">
+    <form th:if="${event['HALL_ID'] == null}" method="post" action="/customer/cart/add"><input type="hidden" name="eventId" th:value="${event['ID']}"><button class="btn btn-success">В корзину</button></form>
+    <div th:if="${event['HALL_ID'] != null}"><h4 th:text="${event['HALL_NAME']}"></h4><div class="bg-secondary text-white text-center rounded mb-3 p-2">Сцена / экран</div>
+        <p>Выберите место. Серые места уже проданы. Место окончательно закрепляется при оформлении заказа.</p>
+        <div th:each="row : ${seatRows}" class="d-flex align-items-center gap-1 flex-wrap mb-2"><strong class="me-2" th:text="${'Ряд ' + row.key}"></strong><div th:each="seat : ${row.value}" class="d-inline-block">
+            <form method="post" action="/customer/cart/add"><input type="hidden" name="eventId" th:value="${event['ID']}"><input type="hidden" name="seatId" th:value="${seat['ID']}">
+                <button th:disabled="${seat['TAKEN'] != 0}" th:class="${seat['TAKEN'] == 0 ? 'btn btn-outline-primary btn-sm' : 'btn btn-secondary btn-sm'}" th:text="${'Р' + seat['NUM_ROW'] + ' М' + seat['NUM_SEAT'] + ' · ' + seat['PRICE'] + ' ₽'}"></button>
+            </form></div></div></div></div><a href="/" class="btn btn-secondary mt-3">На главную</a></div></body></html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Мой профиль</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-5" style="max-width: 600px;">
+    <h2>Мой профиль</h2><div th:if="${param.duplicate != null}" class="alert alert-danger">Логин уже занят.</div><div th:if="${param.success != null}" class="alert alert-success">Профиль сохранён.</div>
+
+    <div class="card shadow-sm mt-4 border-0">
+        <div class="card-body p-4">
+            <form method="post" action="/customer/profile/update">
+                <div class="mb-3"><label class="form-label">Логин</label><input name="login" class="form-control" th:value="${user['LOGIN']}" maxlength="50" required></div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Имя</label>
+                    <!-- Если имя null, выведет пустую строку -->
+                    <input type="text" name="firstName" class="form-control" th:value="${user['FIRST_NAME'] ?: ''}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Фамилия</label>
+                    <input type="text" name="lastName" class="form-control" th:value="${user['LAST_NAME'] ?: ''}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Email</label>
+                    <input type="email" name="email" class="form-control" th:value="${user['EMAIL'] ?: ''}" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a href="/" class="btn btn-outline-secondary">← На главную</a>
+    </div>
+</div>
+</body>
+</html>

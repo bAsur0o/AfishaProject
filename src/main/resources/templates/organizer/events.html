@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><title>Мои мероприятия</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-4 mb-5">
+    <h2>Мои мероприятия</h2>
+    <div class="d-flex gap-2 mb-3">
+        <a href="/" class="btn btn-outline-secondary">На главную</a>
+        <a href="/customer/profile" class="btn btn-outline-primary">Профиль</a>
+        <a href="/organizer/orders" class="btn btn-outline-primary">Заказы</a>
+        <a href="/logout" class="btn btn-outline-secondary">Выйти</a>
+    </div>
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div class="card p-3 mb-4">
+        <details>
+            <summary>Добавить место проведения</summary>
+            <form method="post" action="/organizer/venues/add" class="row g-2 mt-2">
+                <div class="col-md-4"><label for="venueName" class="form-label">Название площадки</label><input id="venueName" name="name" class="form-control" maxlength="100" required></div>
+                <div class="col-md-3"><label for="city" class="form-label">Город</label><input id="city" name="city" class="form-control" maxlength="100" required></div>
+                <div class="col-md-5"><label for="address" class="form-label">Адрес</label><input id="address" name="address" class="form-control" maxlength="255" required></div>
+                <div class="col-12"><button class="btn btn-outline-primary">Добавить площадку</button></div>
+            </form>
+        </details>
+    </div>
+    <div class="card p-3 mb-4"><details><summary>Создать зал и места</summary><form method="post" action="/organizer/halls/add" class="row g-2 mt-2">
+        <div class="col-md-4"><label>Площадка</label><select name="venueId" class="form-select" required><option th:each="v : ${venues}" th:value="${v['ID']}" th:text="${v['NAME']}"></option></select></div>
+        <div class="col-md-4"><label>Название зала</label><input name="name" class="form-control" maxlength="100" required></div>
+        <div class="col"><label>Ряды</label><input type="number" name="rows" class="form-control" min="1" max="30" value="5" required></div><div class="col"><label>Мест в ряду</label><input type="number" name="seats" class="form-control" min="1" max="40" value="10" required></div>
+        <div class="col-12"><button class="btn btn-outline-primary">Создать зал</button></div></form><small>Цена мест по умолчанию равна цене сеанса.</small></details></div>
+    <div class="card p-4 mb-4">
+        <h4>Создать мероприятие</h4>
+        <div th:if="${#lists.isEmpty(venues)}" class="alert alert-warning">Сначала добавьте место проведения.</div>
+        <div th:if="${#lists.isEmpty(categories)}" class="alert alert-warning">Сначала администратор должен добавить категорию.</div>
+        <form method="post" action="/organizer/events/create" class="row g-3">
+            <div class="col-md-6"><label for="title" class="form-label">Название мероприятия</label><input id="title" name="title" class="form-control" maxlength="150" required></div>
+            <div class="col-md-6"><label for="categoryId" class="form-label">Вид мероприятия</label>
+                <select id="categoryId" name="categoryId" class="form-select" required>
+                    <option value="">Выберите категорию</option>
+                    <option th:each="cat : ${categories}" th:value="${cat['ID']}" th:text="${cat['NAME']}"></option>
+                </select>
+            </div>
+            <div class="col-12"><label for="description" class="form-label">Описание</label><textarea id="description" name="description" class="form-control" rows="3" maxlength="2000"></textarea></div>
+            <div class="col-md-8"><label for="venueId" class="form-label">Место проведения</label>
+                <select id="venueId" name="venueId" class="form-select" required>
+                    <option value="">Выберите площадку</option>
+                    <option th:each="venue : ${venues}" th:value="${venue['ID']}" th:text="${venue['NAME']}"></option>
+                </select>
+            </div>
+            <div class="col-md-6"><label class="form-label">Зал (необязательно)</label><select name="hallId" class="form-select"><option value="">Без выбора мест</option><option th:each="hall : ${halls}" th:value="${hall['ID']}" th:text="${hall['VENUE_NAME'] + ' — ' + hall['NAME']}"></option></select></div>
+            <div class="col-md-6"><label class="form-label">Ссылка на изображение</label><input name="imageUrl" maxlength="255" class="form-control"></div>
+            <div class="col-md-4"><label for="price" class="form-label">Цена билета (руб.)</label><input type="number" id="price" name="price" min="0" max="99999999.99" step="0.01" class="form-control" required></div>
+            <div class="col-12"><label for="mode" class="form-label">Расписание</label>
+                <select id="mode" name="mode" class="form-select" onchange="changeMode()">
+                    <option value="repeat">Одинаковое время каждый день</option>
+                    <option value="custom">Разное время для каждого сеанса</option>
+                </select>
+            </div>
+            <div id="repeat" class="col-12">
+                <div class="row g-2">
+                    <div class="col-md-3"><label for="fromDate" class="form-label">С какого числа</label><input id="fromDate" type="date" name="fromDate" class="form-control" required></div>
+                    <div class="col-md-3"><label for="toDate" class="form-label">До какого числа</label><input id="toDate" type="date" name="toDate" class="form-control" required></div>
+                    <div class="col-md-3"><label for="startTime" class="form-label">Начало</label><input id="startTime" type="time" name="startTime" class="form-control" required></div>
+                    <div class="col-md-3"><label for="endTime" class="form-label">Окончание</label><input id="endTime" type="time" name="endTime" class="form-control" required></div>
+                </div>
+            </div>
+            <div id="custom" class="col-12" hidden>
+                <div class="row g-2 mb-1"><div class="col-4">Дата</div><div class="col-3">Начало</div><div class="col-3">Окончание</div></div>
+                <div id="sessions"></div>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="addSession()">+ Добавить сеанс</button>
+            </div>
+            <div class="col-12"><button class="btn btn-success" th:disabled="${#lists.isEmpty(venues) or #lists.isEmpty(categories)}">Создать мероприятие</button></div>
+        </form>
+    </div>
+    <div class="d-flex gap-2 mb-3">
+        <a href="/organizer/events" th:class="${archive ? 'btn btn-outline-primary' : 'btn btn-primary'}">Текущие мероприятия</a>
+        <a href="/organizer/events?archive=true" th:class="${archive ? 'btn btn-primary' : 'btn btn-outline-primary'}">Архив</a>
+    </div>
+    <div class="card p-3 mb-3" th:each="sessions : ${events}" th:with="first=${sessions[0]}">
+        <h5 th:text="${first['TITLE']}"></h5>
+        <p class="mb-2"><span th:text="${first['CATEGORY_NAME']}"></span> · <span th:text="${first['VENUE_NAME']}"></span></p>
+        <details>
+            <summary th:text="${'Сеансы (' + #lists.size(sessions) + ')'}"></summary>
+            <div class="table-responsive mt-2">
+        <table class="table table-bordered bg-white">
+            <thead><tr><th>Начало</th><th>Окончание</th><th>Цена</th><th>Действия с сеансом</th></tr></thead>
+            <tbody><tr th:each="event : ${sessions}">
+                <td th:text="${event['EVENT_DATE'] == null ? '—' : #dates.format(event['EVENT_DATE'], 'dd.MM.yyyy HH:mm')}"></td>
+                <td th:text="${event['EVENT_END_DATE'] == null ? '—' : #dates.format(event['EVENT_END_DATE'], 'dd.MM.yyyy HH:mm')}"></td>
+                <td th:text="${event['PRICE']} + ' руб.'"></td>
+                <td><span th:if="${event['CANCELLED'] != 0}" class="text-danger">Отменён</span><details th:if="${event['CANCELLED'] == 0}"><summary>Изменить</summary>
+                    <form method="post" action="/organizer/events/reschedule" class="mt-2">
+                        <input type="hidden" name="eventId" th:value="${event['ID']}">
+                        <label class="form-label">Начало<input type="datetime-local" name="startDate" class="form-control form-control-sm" th:value="${event['EVENT_DATE'] == null ? '' : #dates.format(event['EVENT_DATE'], 'yyyy-MM-dd HH:mm').replace(' ', 'T')}" required></label>
+                        <label class="form-label">Окончание<input type="datetime-local" name="endDate" class="form-control form-control-sm" th:value="${event['EVENT_END_DATE'] == null ? '' : #dates.format(event['EVENT_END_DATE'], 'yyyy-MM-dd HH:mm').replace(' ', 'T')}" required></label>
+                        <button class="btn btn-primary btn-sm">Сохранить</button>
+                    </form>
+                <form method="post" action="/organizer/events/edit" class="mt-2"><input type="hidden" name="eventId" th:value="${event['ID']}"><input name="title" class="form-control form-control-sm" th:value="${event['TITLE']}" required><textarea name="description" class="form-control form-control-sm" th:text="${event['DESCRIPTION']}"></textarea><input type="number" name="price" min="0" step="0.01" class="form-control form-control-sm" th:value="${event['PRICE']}" required><button class="btn btn-sm btn-outline-primary">Изменить данные</button></form>
+                </details><form th:if="${event['CANCELLED'] == 0}" method="post" action="/organizer/events/cancel" onsubmit="return confirm('Отменить сеанс?')"><input type="hidden" name="eventId" th:value="${event['ID']}"><button class="btn btn-sm btn-outline-danger mt-2">Отменить</button></form><form method="post" action="/organizer/events/delete" onsubmit="return confirm('Удалить сеанс?')"><input type="hidden" name="eventId" th:value="${event['ID']}"><button class="btn btn-sm btn-outline-danger mt-1">Удалить</button></form></td>
+            </tr></tbody>
+        </table>
+            </div>
+        </details>
+    </div>
+    <div th:if="${#lists.isEmpty(events)}" class="alert alert-info">Мероприятий нет.</div>
+</div>
+<template id="sessionRow">
+    <div class="row g-2 mb-2">
+        <div class="col-4"><input type="date" name="sessionDate" class="form-control" aria-label="Дата" required></div>
+        <div class="col-3"><input type="time" name="sessionStart" class="form-control" aria-label="Начало" required></div>
+        <div class="col-3"><input type="time" name="sessionEnd" class="form-control" aria-label="Окончание" required></div>
+        <div class="col-2"><button type="button" class="btn btn-outline-danger" onclick="removeSession(this)">×</button></div>
+    </div>
+</template>
+<script>
+    function changeMode() {
+        const repeat = document.getElementById('mode').value === 'repeat';
+        document.getElementById('repeat').hidden = !repeat;
+        document.getElementById('custom').hidden = repeat;
+        document.querySelectorAll('#repeat input').forEach(input => input.disabled = !repeat);
+        document.querySelectorAll('#custom input').forEach(input => input.disabled = repeat);
+    }
+    function addSession() {
+        const sessions = document.getElementById('sessions');
+        if (sessions.children.length >= 100) return;
+        sessions.append(document.getElementById('sessionRow').content.cloneNode(true));
+        changeMode();
+    }
+    function removeSession(button) {
+        if (document.getElementById('sessions').children.length > 1) button.closest('.row').remove();
+    }
+    addSession();
+</script>
+</body>
+</html>

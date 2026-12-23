@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><title>Афиша</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+        <h2>Афиша мероприятий</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:if="${session.userId == null}" href="/login" class="btn btn-primary">Войти</a>
+            <a th:if="${session.userId != null}" href="/customer/cart" class="btn btn-success">Корзина</a>
+            <a th:if="${session.userId != null}" href="/customer/orders" class="btn btn-outline-primary">Мои заказы</a>
+            <a th:if="${session.userId != null}" href="/customer/profile" class="btn btn-outline-primary">Профиль</a>
+            <a th:if="${session.userId != null}" href="/customer/favorites" class="btn btn-outline-primary">Избранное</a>
+            <a th:if="${session.roleId == 2}" href="/organizer/events" class="btn btn-outline-primary">Организатор</a>
+            <a th:if="${session.roleId == 3}" href="/admin/users" class="btn btn-outline-primary">Админ</a>
+            <a th:if="${session.userId != null}" href="/logout" class="btn btn-outline-secondary">Выйти</a>
+        </div>
+    </div>
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <form method="get" action="/" class="d-flex flex-wrap gap-2 mb-4">
+        <input type="search" name="search" class="form-control" placeholder="Поиск мероприятий" aria-label="Поиск" th:value="${search}">
+        <select name="categoryId" class="form-select w-auto" aria-label="Категория"><option value="">Все категории</option><option th:each="c : ${categories}" th:value="${c['ID']}" th:text="${c['NAME']}" th:selected="${categoryId == c['ID']}"></option></select>
+        <input name="city" class="form-control w-auto" placeholder="Город" th:value="${city}">
+        <input type="date" name="date" class="form-control w-auto" th:value="${date}">
+        <button class="btn btn-primary">Найти</button>
+    </form>
+    <div class="row">
+        <div class="col-md-4 mb-3" th:each="sessions : ${events}" th:with="event=${sessions[0]}">
+            <div class="card h-100 shadow-sm"><div class="card-body">
+                <small class="text-secondary" th:text="${event['CATEGORY_NAME']}"></small>
+                <h5 class="card-title" th:text="${event['TITLE']}"></h5>
+                <img th:if="${event['IMAGE_URL'] != null and !#strings.isEmpty(event['IMAGE_URL'])}" th:src="${event['IMAGE_URL']}" class="img-fluid mb-2" alt="Афиша">
+                <p><strong>Место: </strong><span th:text="${event['VENUE_NAME']}"></span>, <span th:text="${event['CITY']}"></span></p>
+                <form method="get" th:action="@{/event/{id}(id=${event['ID']})}">
+                    <label class="form-label">Дата и время сеанса</label>
+                    <select class="form-select mb-2" name="sessionId">
+                        <option th:each="slot : ${sessions}" th:value="${slot['ID']}"
+                                th:text="${#dates.format(slot['EVENT_DATE'], 'dd.MM.yyyy HH:mm') + (slot['EVENT_END_DATE'] == null ? '' : ' — ' + #dates.format(slot['EVENT_END_DATE'], 'HH:mm')) + (slot['PRICE'] == null ? ' · без билетов' : ' · ' + slot['PRICE'] + ' руб.')}"></option>
+                    </select>
+                    <button class="btn btn-success">Подробнее и билеты</button>
+                </form>
+                <form th:if="${session.userId != null}" method="post" action="/customer/favorites/add" class="mt-2">
+                    <input type="hidden" name="eventId" th:value="${event['ID']}">
+                    <button class="btn btn-sm btn-outline-secondary">В избранное</button>
+                </form>
+            </div></div>
+        </div>
+    </div>
+    <div th:if="${#lists.isEmpty(events)}" class="alert alert-info">Мероприятий пока нет.</div>
+</div>
+</body>
+</html>

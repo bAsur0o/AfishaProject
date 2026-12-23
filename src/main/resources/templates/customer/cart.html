@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Корзина</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <h2 class="mb-4">Ваша корзина</h2>
+
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${expiredMessage}" class="alert alert-warning" th:text="${expiredMessage}"></div>
+
+    <table class="table table-bordered bg-white">
+        <thead class="table-dark">
+        <tr>
+            <th>Мероприятие</th>
+            <th>Дата и время</th>
+            <th>Цена</th>
+            <th>Кол-во</th>
+            <th>Сумма</th>
+            <th>Действие</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${items}">
+            <td><strong th:text="${item['TITLE']}"></strong><div th:if="${item['SEAT_ID'] != null}" th:text="${'Ряд ' + item['NUM_ROW'] + ', место ' + item['NUM_SEAT']}"></div></td>
+            <td>
+                <span th:if="${item['EVENT_DATE'] != null}" th:text="${#dates.format(item['EVENT_DATE'], 'dd.MM.yyyy HH:mm')}"></span>
+                <span th:if="${item['EVENT_END_DATE'] != null}" th:text="${' — ' + #dates.format(item['EVENT_END_DATE'], 'dd.MM.yyyy HH:mm')}"></span>
+            </td>
+            <td th:text="${item['PRICE']} + ' руб.'">1000</td>
+            <td>
+                <form th:if="${item['SEAT_ID'] == null}" method="post" action="/customer/cart/quantity" class="d-flex gap-2">
+                    <input type="hidden" name="cartItemId" th:value="${item['ID']}">
+                    <input type="number" name="quantity" min="1" max="99" required class="form-control form-control-sm" style="width:75px" aria-label="Количество билетов" th:value="${item['QUANTITY']}">
+                    <button class="btn btn-sm btn-outline-primary">OK</button>
+                </form>
+                <span th:if="${item['SEAT_ID'] != null}" th:text="${item['QUANTITY']}"></span>
+            </td>
+            <td th:text="${item['SUBTOTAL']} + ' руб.'"></td>
+            <td>
+                <!-- Кнопка удаления из корзины -->
+                <form method="post" action="/customer/cart/remove">
+                    <input type="hidden" name="cartItemId" th:value="${item['ID']}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div th:if="${#lists.isEmpty(items)}" class="alert alert-info shadow-sm">
+        Ваша корзина пока пуста. <a href="/" class="alert-link">Перейти к афише</a>
+    </div>
+
+    <h4 th:if="${!#lists.isEmpty(items)}" class="text-end">Итого: <span th:text="${total}"></span> руб.</h4>
+
+    <!-- Форма оформления -->
+    <div th:if="${!#lists.isEmpty(items)}" class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Оформление заказа</h5>
+            <form method="post" action="/customer/checkout" class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Способ оплаты</label>
+                    <select name="paymentMethodId" class="form-select">
+                        <option th:each="method : ${paymentMethods}" th:value="${method['ID']}" th:text="${method['NAME']}"></option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Способ получения</label>
+                    <select name="deliveryId" class="form-select">
+                        <option th:each="method : ${deliveryMethods}" th:value="${method['ID']}" th:text="${method['NAME']}"></option>
+                    </select>
+                </div>
+                <div class="col-12 text-end mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">Оформить и оплатить (учебно)</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="/" class="btn btn-outline-secondary">← Вернуться в каталог</a>
+    </div>
+</div>
+</body>
+</html>
